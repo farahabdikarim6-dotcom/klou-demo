@@ -68,8 +68,9 @@ document.getElementById("lg").textContent = BRAND.charAt(0);
 function add(t,c){var d=document.createElement("div");d.className="m "+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
 function notify(msg){
   if(notified||WEB3FORMS_KEY==="YOUR_WEB3FORMS_KEY")return; notified=true;
-  try{fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({access_key:WEB3FORMS_KEY,subject:BRAND+" demo opened and used",message:msg})})}catch(e){}
+  fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+  body:JSON.stringify({access_key:WEB3FORMS_KEY,subject:BRAND+" demo opened and used",from_name:BRAND+" demo",message:msg})})
+  .then(function(r){return r.json()}).then(function(j){console.log("Web3Forms:",j)}).catch(function(e){console.log("Web3Forms error:",e)});
 }
 function track(id){
   var o=ORDERS[id.toUpperCase().replace(/\s/g,"")];
