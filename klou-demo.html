@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KLOU – Assistant Demo</title>
+<link rel="icon" href="data:,">
 <style>
 :root{--bg:#f8d7e3;--ink:#1c1c1a;--mut:#6b6a65;--card:#fff;--acc:#6b1f2a;--acc-ink:#fff;--line:#eab9cc;--me:#6b1f2a}
 *{box-sizing:border-box}
@@ -46,7 +47,7 @@ form button{padding:0 16px;border:0;border-radius:8px;background:var(--acc);colo
 <script>
 // ---- EDIT THESE ----
 var BRAND = "KLOU";
-var WEB3FORMS_KEY = "6729ba07-92ad-427a-9029-20827a215f1c"; // notifies you when a prospect uses the demo
+var NTFY_TOPIC = "klou-demo-55eac6c724"; // your private ntfy topic: subscribe to it in the ntfy app
 var SHIP = "Orders ship within 2-3 business days.";   // replace with real policy
 var RETURNS = "Returns accepted within 14 days, unworn with tags."; // replace with real policy
 var SIZING = "Our pieces fit true to size. Tell me your usual size and the piece you like, and I'll suggest a fit.";
@@ -67,10 +68,9 @@ document.getElementById("lg").textContent = BRAND.charAt(0);
 
 function add(t,c){var d=document.createElement("div");d.className="m "+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
 function notify(msg){
-  if(notified||WEB3FORMS_KEY==="YOUR_WEB3FORMS_KEY")return; notified=true;
-  fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-  body:JSON.stringify({access_key:WEB3FORMS_KEY,subject:BRAND+" demo opened and used",from_name:BRAND+" demo",message:msg})})
-  .then(function(r){return r.json()}).then(function(j){console.log("Web3Forms:",j)}).catch(function(e){console.log("Web3Forms error:",e)});
+  if(notified||!NTFY_TOPIC)return; notified=true;
+  fetch("https://ntfy.sh/"+NTFY_TOPIC+"?title="+encodeURIComponent(BRAND+" demo used"),{method:"POST",body:msg})
+  .then(function(r){console.log("ntfy:",r.status)}).catch(function(e){console.log("ntfy error:",e)});
 }
 function track(id){
   var o=ORDERS[id.toUpperCase().replace(/\s/g,"")];
