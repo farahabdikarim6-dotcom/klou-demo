@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KLOU – Assistant Demo</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f8d7e3;--ink:#1c1c1a;--mut:#6b6a65;--card:#fff;--acc:#6b1f2a;--acc-ink:#fff;--line:#eab9cc;--me:#6b1f2a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif;display:flex;align-items:center;justify-content:center;padding:16px}
+.shell{width:100%;max-width:440px;height:min(720px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.logo{width:36px;height:36px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-weight:700;font-size:15px}
+header b{display:block;font-size:16px}
+header span{font:12px system-ui,sans-serif;color:var(--mut)}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 13px;border-radius:12px;font:15px/1.45 system-ui,sans-serif;white-space:pre-wrap}
+.bot{background:var(--bg);align-self:flex-start;border-bottom-left-radius:3px}
+.me{background:var(--me);color:var(--acc-ink);align-self:flex-end;border-bottom-right-radius:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.chips button{font:13px system-ui,sans-serif;padding:7px 12px;border-radius:99px;border:1px solid var(--acc);background:none;color:var(--ink);cursor:pointer}
+.chips button:hover,.chips button:focus-visible{background:var(--acc);color:var(--acc-ink);outline:none}
+form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+input{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+input:focus{outline:2px solid var(--acc);outline-offset:1px}
+form button{padding:0 16px;border:0;border-radius:8px;background:var(--acc);color:var(--acc-ink);font:600 14px system-ui,sans-serif;cursor:pointer}
+.trk{background:var(--bg);align-self:stretch;max-width:100%;padding:14px;border-radius:12px;font:14px system-ui,sans-serif}
+.trk h4{margin:0 0 2px;font:600 15px Georgia,serif}
+.trk small{color:var(--mut)}
+.steps{display:flex;justify-content:space-between;margin:14px 0 8px;position:relative}
+.steps:before{content:"";position:absolute;top:7px;left:6%;right:6%;height:2px;background:var(--line)}
+.st{position:relative;text-align:center;flex:1;font-size:11px;color:var(--mut)}
+.st i{display:block;width:16px;height:16px;border-radius:50%;background:var(--line);margin:0 auto 6px;border:2px solid var(--bg);position:relative}
+.st.on{color:var(--ink)}.st.on i{background:var(--acc)}
+@media(prefers-reduced-motion:no-preference){.m,.trk{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header><div class="logo" id="lg">S</div><div><b id="bn">KLOU</b><span>Ask about sizing, restocks, orders</span></div></header>
+  <div id="log" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form id="f"><input id="q" placeholder="Type a message" autocomplete="off" aria-label="Message"><button>Send</button></form>
+</div>
+<script>
+// ---- EDIT THESE ----
+var BRAND = "KLOU";
+var NTFY_TOPIC = "klou-demo-55eac6c724"; // your private ntfy topic: subscribe to it in the ntfy app
+var SHIP = "Orders ship within 2-3 business days.";   // replace with real policy
+var RETURNS = "Returns accepted within 14 days, unworn with tags."; // replace with real policy
+var SIZING = "Our pieces fit true to size. Tell me your usual size and the piece you like, and I'll suggest a fit.";
+var RESTOCK = "Sold-out pieces are restocked in small batches. Share the piece and size, and we'll flag it for you.";
+var STYLE = "Tell me the piece you own or want, and I'll suggest how to style it.";
+var ORDERS = {
+  "KL-1001": {s:1, n:"Oversized logo tee", d:"Shipped today. Arrives in 3-4 days."},
+  "KL-1002": {s:2, n:"Everyday hoodie", d:"Out for delivery. Arrives today."},
+  "KL-1003": {s:3, n:"Core cap", d:"Delivered yesterday."}
+};
+var STAGES = ["Processing","Shipped","Out for delivery","Delivered"];
+// --------------------
+var log=document.getElementById("log"),chips=document.getElementById("chips"),q=document.getElementById("q");
+var awaiting=false, notified=false;
+document.title = BRAND + " – Assistant Demo";
+document.getElementById("bn").textContent = BRAND;
+document.getElementById("lg").textContent = BRAND.charAt(0);
+
+function add(t,c){var d=document.createElement("div");d.className="m "+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
+function notify(msg){
+  if(notified||!NTFY_TOPIC)return; notified=true;
+  fetch("https://ntfy.sh/"+NTFY_TOPIC+"?title="+encodeURIComponent(BRAND+" demo used"),{method:"POST",body:msg})
+  .then(function(r){console.log("ntfy:",r.status)}).catch(function(e){console.log("ntfy error:",e)});
+}
+function track(id){
+  var o=ORDERS[id.toUpperCase().replace(/\s/g,"")];
+  if(!o){add("I can't find that order number. Check it matches the one in your confirmation email, or try again. Demo numbers: KL-1001, KL-1002, KL-1003.","bot");return}
+  var h='<h4>Order '+id.toUpperCase()+'</h4><small>'+o.n+'</small><div class="steps">';
+  STAGES.forEach(function(s,i){h+='<div class="st'+(i<=o.s?' on':'')+'"><i></i>'+s+'</div>'});
+  h+='</div>'+o.d;
+  var t=document.createElement("div");t.className="trk";t.innerHTML=h;log.appendChild(t);log.scrollTop=log.scrollHeight;
+}
+function reply(t){
+  notify("Prospect sent: "+t);
+  var s=t.toLowerCase();
+  var m=s.match(/kl-?\s?\d{3,}/i);
+  if(awaiting||m){awaiting=false;track(m?m[0].replace(/kl-?\s?/i,"KL-"):t.trim());return}
+  if(/track|order|where.*(package|parcel)|delivery/.test(s)){awaiting=true;add("Sure. What's your order number? (Demo: KL-1001, KL-1002 or KL-1003)","bot");return}
+  if(/size|sizing|fit|small|large/.test(s))return add(SIZING,"bot");
+  if(/restock|back in stock|sold out/.test(s))return add(RESTOCK,"bot");
+  if(/style|wear|outfit/.test(s))return add(STYLE,"bot");
+  if(/ship|postage/.test(s))return add(SHIP,"bot");
+  if(/return|refund|exchange/.test(s))return add(RETURNS,"bot");
+  add("I'm not sure about that one. I've passed it to the team and they'll reply by email. Meanwhile, I can help with sizing, restocks or tracking an order.","bot");
+}
+function send(t){if(!t.trim())return;add(t,"me");setTimeout(function(){reply(t)},350)}
+["Sizing","Restocks","Track my order","Styling","Returns"].forEach(function(c){
+  var b=document.createElement("button");b.type="button";b.textContent=c;b.onclick=function(){send(c==="Track my order"?"Track my order":c)};chips.appendChild(b)});
+document.getElementById("f").onsubmit=function(e){e.preventDefault();send(q.value);q.value=""};
+add("Hi, welcome to "+BRAND+". I can help with sizing, restocks, styling or tracking your order. What do you need?","bot");
+</script>
+</body>
+</html>
